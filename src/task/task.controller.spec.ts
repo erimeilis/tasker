@@ -53,6 +53,19 @@ describe('TaskController', () => {
             update: jest.fn().mockResolvedValue(mockTask),
             remove: jest.fn().mockResolvedValue(undefined),
             getAllTags: jest.fn().mockResolvedValue([mockTag]),
+            getStatistics: jest.fn().mockResolvedValue({
+              totalTasks: 10,
+              byStatus: {
+                [TaskStatus.PENDING]: 3,
+                [TaskStatus.IN_PROGRESS]: 4,
+                [TaskStatus.COMPLETED]: 3,
+              },
+              byPriority: {
+                [TaskPriority.LOW]: 2,
+                [TaskPriority.MEDIUM]: 5,
+                [TaskPriority.HIGH]: 3,
+              },
+            }),
           },
         },
       ],
@@ -308,6 +321,50 @@ describe('TaskController', () => {
 
       expect(service.getAllTags).toHaveBeenCalled()
       expect(result).toEqual([])
+    })
+  })
+
+  describe('getStatistics', () => {
+    it('should return task statistics', async () => {
+      const result = await controller.getStatistics()
+
+      expect(service.getStatistics).toHaveBeenCalled()
+      expect(result).toHaveProperty('totalTasks')
+      expect(result).toHaveProperty('byStatus')
+      expect(result).toHaveProperty('byPriority')
+      expect(result.totalTasks).toBe(10)
+    })
+
+    it('should return statistics with correct structure', async () => {
+      const result = await controller.getStatistics()
+
+      expect(result.byStatus).toHaveProperty(TaskStatus.PENDING)
+      expect(result.byStatus).toHaveProperty(TaskStatus.IN_PROGRESS)
+      expect(result.byStatus).toHaveProperty(TaskStatus.COMPLETED)
+      expect(result.byPriority).toHaveProperty(TaskPriority.LOW)
+      expect(result.byPriority).toHaveProperty(TaskPriority.MEDIUM)
+      expect(result.byPriority).toHaveProperty(TaskPriority.HIGH)
+    })
+
+    it('should return empty statistics when no tasks exist', async () => {
+      jest.spyOn(service, 'getStatistics').mockResolvedValue({
+        totalTasks: 0,
+        byStatus: {
+          [TaskStatus.PENDING]: 0,
+          [TaskStatus.IN_PROGRESS]: 0,
+          [TaskStatus.COMPLETED]: 0,
+        },
+        byPriority: {
+          [TaskPriority.LOW]: 0,
+          [TaskPriority.MEDIUM]: 0,
+          [TaskPriority.HIGH]: 0,
+        },
+      })
+
+      const result = await controller.getStatistics()
+
+      expect(service.getStatistics).toHaveBeenCalled()
+      expect(result.totalTasks).toBe(0)
     })
   })
 })

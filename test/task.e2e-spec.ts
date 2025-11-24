@@ -335,6 +335,76 @@ describe('TaskController (e2e)', () => {
     })
   })
 
+  describe('/tasks/statistics (GET)', () => {
+    it('should return task statistics', () => {
+      return request(app.getHttpServer())
+        .get('/tasks/statistics')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveProperty('totalTasks')
+          expect(res.body).toHaveProperty('byStatus')
+          expect(res.body).toHaveProperty('byPriority')
+          expect(typeof res.body.totalTasks).toBe('number')
+        })
+    })
+
+    it('should return statistics with all status counts', () => {
+      return request(app.getHttpServer())
+        .get('/tasks/statistics')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body.byStatus).toHaveProperty(TaskStatus.PENDING)
+          expect(res.body.byStatus).toHaveProperty(TaskStatus.IN_PROGRESS)
+          expect(res.body.byStatus).toHaveProperty(TaskStatus.COMPLETED)
+          expect(typeof res.body.byStatus[TaskStatus.PENDING]).toBe('number')
+          expect(typeof res.body.byStatus[TaskStatus.IN_PROGRESS]).toBe(
+            'number',
+          )
+          expect(typeof res.body.byStatus[TaskStatus.COMPLETED]).toBe('number')
+        })
+    })
+
+    it('should return statistics with all priority counts', () => {
+      return request(app.getHttpServer())
+        .get('/tasks/statistics')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body.byPriority).toHaveProperty(TaskPriority.LOW)
+          expect(res.body.byPriority).toHaveProperty(TaskPriority.MEDIUM)
+          expect(res.body.byPriority).toHaveProperty(TaskPriority.HIGH)
+          expect(typeof res.body.byPriority[TaskPriority.LOW]).toBe('number')
+          expect(typeof res.body.byPriority[TaskPriority.MEDIUM]).toBe('number')
+          expect(typeof res.body.byPriority[TaskPriority.HIGH]).toBe('number')
+        })
+    })
+
+    it('should have total tasks equal to sum of all statuses', () => {
+      return request(app.getHttpServer())
+        .get('/tasks/statistics')
+        .expect(200)
+        .expect((res) => {
+          const sumByStatus =
+            res.body.byStatus[TaskStatus.PENDING] +
+            res.body.byStatus[TaskStatus.IN_PROGRESS] +
+            res.body.byStatus[TaskStatus.COMPLETED]
+          expect(res.body.totalTasks).toBe(sumByStatus)
+        })
+    })
+
+    it('should have total tasks equal to sum of all priorities', () => {
+      return request(app.getHttpServer())
+        .get('/tasks/statistics')
+        .expect(200)
+        .expect((res) => {
+          const sumByPriority =
+            res.body.byPriority[TaskPriority.LOW] +
+            res.body.byPriority[TaskPriority.MEDIUM] +
+            res.body.byPriority[TaskPriority.HIGH]
+          expect(res.body.totalTasks).toBe(sumByPriority)
+        })
+    })
+  })
+
   describe('/tasks/:id (DELETE)', () => {
     it('should create and delete a task', async () => {
       // Create a task to delete

@@ -60,6 +60,7 @@ describe('TaskService', () => {
             save: jest.fn().mockResolvedValue(mockTask),
             findOne: jest.fn().mockResolvedValue(mockTask),
             remove: jest.fn().mockResolvedValue(mockTask),
+            find: jest.fn().mockResolvedValue([mockTask]),
             createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
           },
         },
@@ -344,6 +345,208 @@ describe('TaskService', () => {
         order: { name: 'ASC' },
       })
       expect(result).toEqual([mockTag])
+    })
+  })
+
+  describe('getStatistics', () => {
+    it('should return statistics for all tasks', async () => {
+      const mockTasks: Task[] = [
+        {
+          id: '1',
+          title: 'Task 1',
+          description: 'Description 1',
+          status: TaskStatus.PENDING,
+          priority: TaskPriority.LOW,
+          dueDate: new Date(),
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: '2',
+          title: 'Task 2',
+          description: 'Description 2',
+          status: TaskStatus.COMPLETED,
+          priority: TaskPriority.HIGH,
+          dueDate: new Date(),
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: '3',
+          title: 'Task 3',
+          description: 'Description 3',
+          status: TaskStatus.IN_PROGRESS,
+          priority: TaskPriority.MEDIUM,
+          dueDate: new Date(),
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: '4',
+          title: 'Task 4',
+          description: 'Description 4',
+          status: TaskStatus.PENDING,
+          priority: TaskPriority.HIGH,
+          dueDate: new Date(),
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ]
+
+      jest.spyOn(taskRepository, 'find').mockResolvedValue(mockTasks)
+
+      const result = await service.getStatistics()
+
+      expect(taskRepository.find).toHaveBeenCalled()
+      expect(result).toEqual({
+        totalTasks: 4,
+        byStatus: {
+          [TaskStatus.PENDING]: 2,
+          [TaskStatus.IN_PROGRESS]: 1,
+          [TaskStatus.COMPLETED]: 1,
+        },
+        byPriority: {
+          [TaskPriority.LOW]: 1,
+          [TaskPriority.MEDIUM]: 1,
+          [TaskPriority.HIGH]: 2,
+        },
+      })
+    })
+
+    it('should return zero statistics for empty database', async () => {
+      jest.spyOn(taskRepository, 'find').mockResolvedValue([])
+
+      const result = await service.getStatistics()
+
+      expect(result).toEqual({
+        totalTasks: 0,
+        byStatus: {
+          [TaskStatus.PENDING]: 0,
+          [TaskStatus.IN_PROGRESS]: 0,
+          [TaskStatus.COMPLETED]: 0,
+        },
+        byPriority: {
+          [TaskPriority.LOW]: 0,
+          [TaskPriority.MEDIUM]: 0,
+          [TaskPriority.HIGH]: 0,
+        },
+      })
+    })
+
+    it('should count tasks with all same status', async () => {
+      const mockTasks: Task[] = [
+        {
+          id: '1',
+          title: 'Task 1',
+          description: 'Description 1',
+          status: TaskStatus.COMPLETED,
+          priority: TaskPriority.MEDIUM,
+          dueDate: new Date(),
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: '2',
+          title: 'Task 2',
+          description: 'Description 2',
+          status: TaskStatus.COMPLETED,
+          priority: TaskPriority.HIGH,
+          dueDate: new Date(),
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: '3',
+          title: 'Task 3',
+          description: 'Description 3',
+          status: TaskStatus.COMPLETED,
+          priority: TaskPriority.LOW,
+          dueDate: new Date(),
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ]
+
+      jest.spyOn(taskRepository, 'find').mockResolvedValue(mockTasks)
+
+      const result = await service.getStatistics()
+
+      expect(result).toEqual({
+        totalTasks: 3,
+        byStatus: {
+          [TaskStatus.PENDING]: 0,
+          [TaskStatus.IN_PROGRESS]: 0,
+          [TaskStatus.COMPLETED]: 3,
+        },
+        byPriority: {
+          [TaskPriority.LOW]: 1,
+          [TaskPriority.MEDIUM]: 1,
+          [TaskPriority.HIGH]: 1,
+        },
+      })
+    })
+
+    it('should count tasks with all same priority', async () => {
+      const mockTasks: Task[] = [
+        {
+          id: '1',
+          title: 'Task 1',
+          description: 'Description 1',
+          status: TaskStatus.PENDING,
+          priority: TaskPriority.HIGH,
+          dueDate: new Date(),
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: '2',
+          title: 'Task 2',
+          description: 'Description 2',
+          status: TaskStatus.IN_PROGRESS,
+          priority: TaskPriority.HIGH,
+          dueDate: new Date(),
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: '3',
+          title: 'Task 3',
+          description: 'Description 3',
+          status: TaskStatus.COMPLETED,
+          priority: TaskPriority.HIGH,
+          dueDate: new Date(),
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ]
+
+      jest.spyOn(taskRepository, 'find').mockResolvedValue(mockTasks)
+
+      const result = await service.getStatistics()
+
+      expect(result).toEqual({
+        totalTasks: 3,
+        byStatus: {
+          [TaskStatus.PENDING]: 1,
+          [TaskStatus.IN_PROGRESS]: 1,
+          [TaskStatus.COMPLETED]: 1,
+        },
+        byPriority: {
+          [TaskPriority.LOW]: 0,
+          [TaskPriority.MEDIUM]: 0,
+          [TaskPriority.HIGH]: 3,
+        },
+      })
     })
   })
 
